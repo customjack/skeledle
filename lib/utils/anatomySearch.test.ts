@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { filterAnatomicalParts } from './anatomySearch';
 import { AnatomicalPart, BodySystem, BodyRegion } from '@/lib/models/AnatomicalPart';
 
-const femur = new AnatomicalPart('femur', 'Femur', 'Thigh Bone', BodySystem.SKELETAL, BodyRegion.LOWER_LIMB, 'FemurLeft');
-const metacarpals = new AnatomicalPart('metacarpals', 'Metacarpals', 'Hand Bones', BodySystem.SKELETAL, BodyRegion.UPPER_LIMB, 'MetacarpalsLeft');
-const fibula = new AnatomicalPart('fibula', 'Fibula', 'Calf Bone', BodySystem.SKELETAL, BodyRegion.LOWER_LIMB, 'FibulaLeft');
+const femur = new AnatomicalPart('femur', 'Femur', 'Thigh Bone', BodySystem.SKELETAL, BodyRegion.LOWER_LIMB);
+const metacarpals = new AnatomicalPart('metacarpals', 'Metacarpals', 'Hand Bones', BodySystem.SKELETAL, BodyRegion.UPPER_LIMB);
+const fibula = new AnatomicalPart('fibula', 'Fibula', 'Calf Bone', BodySystem.SKELETAL, BodyRegion.LOWER_LIMB);
 
 describe('filterAnatomicalParts', () => {
   it('returns empty array for queries shorter than 2 characters', () => {

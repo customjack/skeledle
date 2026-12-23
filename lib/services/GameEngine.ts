@@ -1,55 +1,23 @@
 import { GameState, GameMode } from '../models/GameState';
-import { AnatomicalPart } from '../models/AnatomicalPart';
 import { AnatomyDatabase } from './AnatomyDatabase';
 
-/**
- * Game engine that manages game creation and logic
- */
 export class GameEngine {
-  private database: AnatomyDatabase;
+  private readonly targets;
 
-  constructor() {
-    this.database = AnatomyDatabase.getInstance();
+  constructor(readonly database: AnatomyDatabase) {
+    this.targets = database.diagrams.flatMap(diagram =>
+      diagram.parts.map(part => ({ diagram, part }))
+    );
   }
 
-  /**
-   * Create a new daily game based on today's date
-   */
-  createDailyGame(): GameState {
-    const seed = this.getDailySeed();
-    const targetPart = this.database.getSeededPart(seed);
-    return new GameState(targetPart, GameMode.DAILY);
-  }
-
-  /**
-   * Create a new endless mode game
-   */
-  createEndlessGame(): GameState {
-    const targetPart = this.database.getRandomPart();
-    return new GameState(targetPart, GameMode.ENDLESS);
-  }
-
-  /**
-   * Get today's seed (number of days since epoch)
-   */
-  private getDailySeed(): number {
-    const now = new Date();
-    const start = new Date(2024, 0, 1); // Jan 1, 2024
-    const diff = now.getTime() - start.getTime();
-    return Math.floor(diff / (1000 * 60 * 60 * 24));
-  }
-
-  /**
-   * Get all available parts for searching
-   */
-  searchParts(query: string): AnatomicalPart[] {
-    return this.database.searchParts(query);
-  }
-
-  /**
-   * Get a part by ID
-   */
-  getPart(id: string): AnatomicalPart | undefined {
-    return this.database.getPart(id);
+  createGame(mode: GameMode, now = new Date()): GameState {
+    // Local calendar days, independent of daylight saving transitions.
+    const day = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000;
+    const seed = day - Date.UTC(2024, 0, 1) / 86400000;
+    const index = mode === GameMode.DAILY
+      ? ((seed % this.targets.length) + this.targets.length) % this.targets.length
+      : Math.floor(Math.random() * this.targets.length);
+    const { diagram, part } = this.targets[index];
+    return new GameState(part, mode, diagram);
   }
 }

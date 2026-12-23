@@ -1,116 +1,30 @@
-import { AnatomicalPart, BodySystem, BodyRegion } from '../models/AnatomicalPart';
-import anatomicalPartsData from '../../data/anatomical-parts.json';
+import { Diagram } from '../models/Diagram';
+import { AnatomicalPart, BodyRegion, BodySystem } from '../models/AnatomicalPart';
 
-interface AnatomicalPartData {
-  id: string;
-  name: string;
-  commonName: string;
-  system: string;
-  region: string;
-  svgPaths: string | string[];
-  aliases: string[];
-  diagramPath?: string;
+export interface Catalog {
+  parts: {
+    id: string;
+    name: string;
+    commonName: string;
+    system: BodySystem;
+    region: BodyRegion;
+    aliases: string[];
+  }[];
+  diagrams: { file: string; label: string; partIds: string[] }[];
 }
 
-/**
- * Singleton database of anatomical parts
- * Loads data from JSON file
- */
+/** Every view of a bone shares the same answer object. */
 export class AnatomyDatabase {
-  private static instance: AnatomyDatabase;
-  private parts: Map<string, AnatomicalPart>;
+  readonly parts: AnatomicalPart[];
+  readonly diagrams: Diagram[];
 
-  private constructor() {
-    this.parts = new Map();
-    this.initializeData();
-  }
-
-  static getInstance(): AnatomyDatabase {
-    if (!AnatomyDatabase.instance) {
-      AnatomyDatabase.instance = new AnatomyDatabase();
-    }
-    return AnatomyDatabase.instance;
-  }
-
-  /**
-   * Initialize with data from JSON file
-   */
-  private initializeData(): void {
-    const parts: AnatomicalPart[] = (anatomicalPartsData as AnatomicalPartData[]).map(data => {
-      return new AnatomicalPart(
-        data.id,
-        data.name,
-        data.commonName,
-        data.system as BodySystem,
-        data.region as BodyRegion,
-        data.svgPaths,
-        data.aliases,
-        data.diagramPath
-      );
-    });
-
-    // Load all parts from JSON
-    parts.forEach(part => {
-      this.parts.set(part.id, part);
-    });
-  }
-
-  /**
-   * Get all anatomical parts
-   */
-  getAllParts(): AnatomicalPart[] {
-    return Array.from(this.parts.values());
-  }
-
-  /**
-   * Get a part by ID
-   */
-  getPart(id: string): AnatomicalPart | undefined {
-    return this.parts.get(id);
-  }
-
-  /**
-   * Get parts by body system
-   */
-  getPartsBySystem(system: BodySystem): AnatomicalPart[] {
-    return this.getAllParts().filter(part => part.system === system);
-  }
-
-  /**
-   * Get parts by body region
-   */
-  getPartsByRegion(region: BodyRegion): AnatomicalPart[] {
-    return this.getAllParts().filter(part => part.region === region);
-  }
-
-  /**
-   * Search parts by name or alias (prefix matching only)
-   */
-  searchParts(query: string): AnatomicalPart[] {
-    if (!query) return this.getAllParts();
-
-    const lowerQuery = query.toLowerCase();
-    return this.getAllParts().filter(part =>
-      part.name.toLowerCase().startsWith(lowerQuery) ||
-      part.aliases.some(alias => alias.toLowerCase().startsWith(lowerQuery))
+  constructor(catalog: Catalog) {
+    this.parts = catalog.parts.map(p =>
+      new AnatomicalPart(p.id, p.name, p.commonName, p.system, p.region, p.aliases)
     );
-  }
-
-  /**
-   * Get random part
-   */
-  getRandomPart(): AnatomicalPart {
-    const parts = this.getAllParts();
-    const randomIndex = Math.floor(Math.random() * parts.length);
-    return parts[randomIndex];
-  }
-
-  /**
-   * Get a part using a seeded random number (for daily challenges)
-   */
-  getSeededPart(seed: number): AnatomicalPart {
-    const parts = this.getAllParts();
-    const index = seed % parts.length;
-    return parts[index];
+    const byId = new Map(this.parts.map(part => [part.id, part]));
+    this.diagrams = catalog.diagrams.map(d =>
+      new Diagram(d.file, d.label, d.partIds.map(id => byId.get(id)!))
+    );
   }
 }

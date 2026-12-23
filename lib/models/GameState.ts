@@ -1,3 +1,4 @@
+import type { Diagram } from './Diagram';
 import { AnatomicalPart, ProximityHint } from './AnatomicalPart';
 
 export enum GameMode {
@@ -24,11 +25,12 @@ export interface Guess {
  * Manages the state of a single game session
  */
 export class GameState {
-  private static readonly MAX_GUESSES = 6;
+  static readonly MAX_GUESSES = 6;
 
   constructor(
     public readonly targetPart: AnatomicalPart,
     public readonly mode: GameMode,
+    public readonly diagram: Diagram,
     public readonly guesses: Guess[] = [],
     public readonly status: GameStatus = GameStatus.PLAYING,
   ) {}
@@ -60,7 +62,7 @@ export class GameState {
       newStatus = GameStatus.LOST;
     }
 
-    return new GameState(this.targetPart, this.mode, newGuesses, newStatus);
+    return new GameState(this.targetPart, this.mode, this.diagram, newGuesses, newStatus);
   }
 
   /**
@@ -83,6 +85,7 @@ export class GameState {
   toJSON() {
     return {
       targetPartId: this.targetPart.id,
+      diagram: this.diagram.file,
       mode: this.mode,
       guesses: this.guesses.map(g => ({
         partId: g.part.id,

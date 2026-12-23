@@ -45,7 +45,7 @@ export default function SearchableDropdown({
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
-        setSelectedIndex(prev => Math.min(prev + 1, filteredParts.length - 1));
+        setSelectedIndex(prev => Math.max(0, Math.min(prev + 1, filteredParts.length - 1)));
         break;
       case 'ArrowUp':
         e.preventDefault();
@@ -74,16 +74,6 @@ export default function SearchableDropdown({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
-
-  useEffect(() => {
-    if (!meetsLengthRequirement) {
-      setIsOpen(false);
-    }
-  }, [meetsLengthRequirement]);
-
   const shouldShowDropdown = isOpen && !disabled && meetsLengthRequirement;
 
   return (
@@ -92,7 +82,11 @@ export default function SearchableDropdown({
         ref={inputRef}
         type="text"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={e => {
+          setQuery(e.target.value);
+          setSelectedIndex(0);
+          setIsOpen(true);
+        }}
         onFocus={() => {
           if (meetsLengthRequirement) {
             setIsOpen(true);

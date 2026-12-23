@@ -1,111 +1,46 @@
 # Skeledle
 
-A medical anatomy guessing game inspired by Wordle. Test your knowledge of human anatomy by identifying highlighted body parts!
-
-## Current Status
-
-✅ **Working prototype with:**
-- Professional skeleton diagram from Wikimedia Commons (no labels)
-- Game logic (6 guesses, win/lose conditions)
-- Searchable dropdown for anatomical terms
-- Daily and Endless modes
-- **NEW: Explorer Mode** - hover over bones to learn anatomy interactively
-- 45 skeletal parts mapped and ready to play
-
-⚠️ **Future enhancements:**
-- Add muscular, organ, and nervous systems
-- Multiple viewing angles (front, back, side)
-- More detailed bone subdivisions
-
-## Game Modes
-
-### Daily Challenge & Endless Mode
-1. Choose between **Daily Challenge** (one puzzle per day) or **Endless Mode** (unlimited puzzles)
-2. A body part will be highlighted on the diagram
-3. Search and guess the medical name from the dropdown
-4. You get 6 guesses, with hints after each attempt:
-   - ✓ **System**: Is your guess in the correct body system? (skeletal, muscular, etc.)
-   - ✓ **Region**: Is your guess in the correct body region? (head, thorax, etc.)
-5. Win by guessing correctly, or see the answer after 6 wrong guesses
-
-### Explorer Mode (Study Tool)
-- Hover over bones to see them highlighted in blue
-- Click to pin a bone and see detailed information
-- Browse the complete list of all 45 bones
-- Perfect for studying before playing!
-- See [EXPLORER_MODE.md](EXPLORER_MODE.md) for details
+Identify the highlighted anatomical structure in six guesses. Daily Challenge uses the local calendar date. Endless Mode lets you skip or start a new round. In Explorer, hover to preview a part and click to pin it.
 
 ## Development
 
-### Running the Dev Server
+Run `npm ci` and `npm run dev`, then visit [localhost:3000](http://localhost:3000).
+The [SVG annotation tool](http://localhost:3000/svg-creator) is available during development. Its `page.dev.tsx` extension is enabled only by the development configuration.
 
-```bash
-npm install
-npm run dev
+Run `npm test`, `npm run lint` and `npm run build` to check changes. The static export in `out/` uses the GitHub Pages base path in [next.config.js](next.config.js).
+
+## Adding a diagram
+
+1. Use the editor to draw polygon groups over a background image, or annotate existing vector shapes directly. The editor supports round trips for its own polygon overlays. Edit native vector paths in the SVG source.
+2. Give each new part a stable ID, medical name, system and body region. Reuse an existing ID for another view of the same structure.
+3. Save the trusted SVG in `public/anatomical-images/` and rebuild. The catalog discovers files in filename order. All three modes use the same catalog.
+
+For example, a diagram can define a part on one group and reference it on another.
+
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"
+     data-diagram="Example" data-system="skeletal">
+  <g data-part="example" data-label="Example structure"
+     data-common="Example" data-aliases="first alias|second alias"
+     data-region="upper_limb">
+    <path d="M10 10h20v60H10z"/>
+  </g>
+  <path data-part="example" d="M70 10h20v60H70z"/>
+</svg>
 ```
 
-Visit [http://localhost:3000](http://localhost:3000) to play the game.
-
-### Building for Production
-
-```bash
-npm run build
-```
-
-This creates a static export in the `out/` directory, ready for GitHub Pages deployment.
+Each `data-part` ID has one definition with `data-label` across the entire collection. Other shapes only need `data-part`. System and region can be set on the SVG root or the definition. See [AnatomicalPart](lib/models/AnatomicalPart.ts) for accepted values. Common names and pipe-separated aliases are optional. Only medical names appear in guess search.
 
 ## Architecture
 
-The project uses an object-oriented, scalable architecture:
+- [readCatalog](lib/services/readCatalog.ts) parses SVG metadata on the server and validates definitions and references before export.
+- [AnatomyDatabase](lib/services/AnatomyDatabase.ts) builds diagrams that share anatomical parts. Each diagram and part pair is one possible puzzle, regardless of how many shapes highlight together.
+- [GameEngine](lib/services/GameEngine.ts) chooses the puzzle. [GameState](lib/models/GameState.ts) handles guesses and outcomes.
+- [BodyDiagramSVG](components/BodyDiagramSVG.tsx) renders highlights for the game and Explorer. [Game](components/Game.tsx) shares the round UI between Daily and Endless.
 
-### Core Models
-- **AnatomicalPart** ([lib/models/AnatomicalPart.ts](lib/models/AnatomicalPart.ts)): Represents a body part with medical/common names, system, region, and SVG path
-- **GameState** ([lib/models/GameState.ts](lib/models/GameState.ts)): Manages game state including guesses, feedback, and win/lose conditions
+## Artwork
 
-### Services
-- **AnatomyDatabase** ([lib/services/AnatomyDatabase.ts](lib/services/AnatomyDatabase.ts)): Singleton database of anatomical parts with search functionality
-- **GameEngine** ([lib/services/GameEngine.ts](lib/services/GameEngine.ts)): Creates games, manages daily seeding, and provides search interface
-
-### Components
-- **SearchableDropdown** ([components/SearchableDropdown.tsx](components/SearchableDropdown.tsx)): Keyboard-navigable search with autocomplete
-- **BodyDiagram** ([components/BodyDiagram.tsx](components/BodyDiagram.tsx)): SVG-based body visualization with highlighting
-- **GuessHistory** ([components/GuessHistory.tsx](components/GuessHistory.tsx)): Displays previous guesses with feedback
-
-## Next Steps
-
-### Data Sources Needed
-1. **Medical Glossary**: Find a comprehensive anatomical database linking terms to body locations
-   - Consider: OpenAnatomy, BodyParts3D, or medical education APIs
-   - Format: JSON with fields for medical name, common name, system, region, coordinates
-
-2. **Body Diagrams**: Replace simple SVG with detailed segmented anatomy
-   - Options:
-     - SVG anatomical atlases (free medical education resources)
-     - Segment existing diagrams using image editing tools
-     - Use 3D model projections with labeled regions
-
-### Features to Add
-- Difficulty levels (beginner: common names, expert: medical terms only)
-- Statistics tracking (win rate, streak, etc.)
-- Share results (like Wordle's emoji grid)
-- More body systems and parts
-- Multiple views (front, back, side)
-- Zoom functionality for detailed areas
-- Hint system (reveal system, region, or letter)
-
-## Deployment to GitHub Pages
-
-1. Update `basePath` in [next.config.js](next.config.js) if your repo name differs from 'skeledle'
-2. Build: `npm run build`
-3. The `out/` directory contains the static site
-4. Deploy to GitHub Pages using the `out/` directory
-
-## Tech Stack
-
-- Next.js 16 (App Router)
-- TypeScript
-- Tailwind CSS
-- Static export for GitHub Pages
+The posterior view adapts Mariana Ruiz Villarreal’s (LadyofHats) public-domain [Human skeleton back no-text no-color.svg](https://commons.wikimedia.org/wiki/File:Human_skeleton_back_no-text_no-color.svg). Skeledle adds interactive groups using the artist’s [labeled posterior view](https://commons.wikimedia.org/wiki/File:Human_skeleton_back_en.svg) as a reference.
 
 ## License
 

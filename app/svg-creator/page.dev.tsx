@@ -1,7 +1,21 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { BodyRegion, BodySystem } from '@/lib/models/AnatomicalPart';
 import Link from 'next/link';
+
+interface Annotation {
+  id?: string;
+  reference?: boolean;
+  common?: string;
+  aliases?: string;
+  region?: string;
+  system?: string;
+}
+
+function escapeXml(value: string) {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+}
 
 interface Point {
   x: number;
@@ -19,6 +33,8 @@ interface Region {
 type Tool = 'draw' | 'pan' | 'select';
 
 export default function SVGCreator() {
+  const [title, setTitle] = useState('');
+  const [annotations, setAnnotations] = useState<Record<string, Annotation>>({});
   const [image, setImage] = useState<string | null>(null);
   const [imageDimensions, setImageDimensions] = useState({ width: 0, height: 0 });
   const [regions, setRegions] = useState<Region[]>([]);
@@ -51,6 +67,11 @@ export default function SVGCreator() {
     reader.onload = (event) => {
       const result = event.target?.result as string;
 
+      setRegions([]);
+      setAnnotations({});
+      setTitle(file.name.replace(/\.[^.]+$/, ''));
+      setCurrentRegion([]);
+      finishGroup();
       // Check if it's an SVG file
       if (file.type === 'image/svg+xml' || file.name.endsWith('.svg')) {
         // Parse SVG to extract existing regions
@@ -72,7 +93,7 @@ export default function SVGCreator() {
     // Parse the SVG to extract regions
     const parser = new DOMParser();
     const base64Data = svgDataUrl.split(',')[1];
-    const svgText = atob(base64Data);
+    const svgText = new TextDecoder().decode(Uint8Array.from(atob(base64Data), c => c.charCodeAt(0)));
     const svgDoc = parser.parseFromString(svgText, 'image/svg+xml');
 
     // Get viewBox or width/height for dimensions
@@ -92,6 +113,11 @@ export default function SVGCreator() {
 
     setImageDimensions({ width, height });
 
+    const diagramLabel = svgElement.getAttribute('data-diagram');
+    if (diagramLabel) setTitle(diagramLabel);
+    const imported: Record<string, Annotation> = {};
+    setImage(svgDataUrl);
+
     // Extract embedded image
     const imageElement = svgDoc.querySelector('image');
     if (imageElement) {
@@ -109,7 +135,16 @@ export default function SVGCreator() {
     groups.forEach((group) => {
       const groupId = group.getAttribute('data-group-id') || group.id || `group-${Date.now()}-${Math.random()}`;
       const label = group.getAttribute('data-label') || group.id || 'Unknown';
-      const polygons = group.querySelectorAll('polygon');
+      const polygons = group.querySelectorAll(':scope > polygon.region');
+      if (!polygons.length) return;
+      imported[groupId] = {
+        id: group.getAttribute('data-part') || group.id,
+        reference: group.hasAttribute('data-part') && !group.hasAttribute('data-label'),
+        common: group.getAttribute('data-common') || '',
+        aliases: group.getAttribute('data-aliases') || '',
+        region: group.getAttribute('data-region') || svgElement.getAttribute('data-region') || '',
+        system: group.getAttribute('data-system') || svgElement.getAttribute('data-system') || BodySystem.SKELETAL,
+      };
 
       // Assign one color per group
       if (!groupColorMap.has(groupId)) {
@@ -161,6 +196,7 @@ export default function SVGCreator() {
       }
     });
 
+    setAnnotations(imported);
     if (extractedRegions.length > 0) {
       setRegions(extractedRegions);
       alert(`Loaded ${extractedRegions.length} regions from SVG! You can now edit the labels and export.`);
@@ -376,16 +412,40 @@ export default function SVGCreator() {
 
     const groups = getGroupedRegions();
 
+    if (!title.trim() || groups.some(group => {
+      const meta = annotations[group.groupId];
+      return !/^[\w-]+$/.test(meta?.id || group.slug) ||
+        (!meta?.reference && (!meta?.region || !group.label.trim()));
+    })) {
+      alert('Enter a diagram title, valid part IDs, and a name and body region for each new part.');
+      return;
+    }
+
     const renderGroup = (group: RegionGroup) => {
+      const meta = annotations[group.groupId];
+      const attributes: Record<string, string> = {
+        'data-part': meta.id || group.slug,
+        'data-group-id': group.groupId,
+      };
+      if (!meta.reference) {
+        attributes['data-label'] = group.label.trim();
+        attributes['data-region'] = meta.region!;
+        attributes['data-system'] = meta.system || BodySystem.SKELETAL;
+        if (meta.common) attributes['data-common'] = meta.common;
+        if (meta.aliases) attributes['data-aliases'] = meta.aliases;
+      }
+      const attrs = Object.entries(attributes).map(([key, value]) =>
+        `${key}="${escapeXml(value)}"`
+      ).join(' ');
       const polygons = group.regions.map(region => {
-        const pointsStr = region.points.map(p => `${p.x},${p.y}`).join(' ');
-        return `    <polygon id="${region.id}" class="region" data-label="${region.label}" points="${pointsStr}" />`;
+        const points = region.points.map(p => `${p.x},${p.y}`).join(' ');
+        return `    <polygon id="${escapeXml(region.id)}" class="region" points="${points}" />`;
       }).join('\n');
-      return `  <g id="${group.slug}" data-label="${group.label}" data-group-id="${group.groupId}">\n${polygons}\n  </g>`;
+      return `  <g id="${escapeXml(group.slug)}" ${attrs}>\n${polygons}\n  </g>`;
     };
 
     const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${imageDimensions.width} ${imageDimensions.height}" width="${imageDimensions.width}" height="${imageDimensions.height}">
+<svg data-diagram="${escapeXml(title.trim())}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${imageDimensions.width} ${imageDimensions.height}" width="${imageDimensions.width}" height="${imageDimensions.height}">
   <defs>
     <style>
       .region { fill: #f0e6d2; stroke: #8b7355; stroke-width: 2; opacity: 0.3; cursor: pointer; }
@@ -394,7 +454,7 @@ export default function SVGCreator() {
   </defs>
 
   <!-- Embedded image -->
-  <image href="${image}" width="${imageDimensions.width}" height="${imageDimensions.height}" />
+  <image href="${escapeXml(image || '')}" width="${imageDimensions.width}" height="${imageDimensions.height}" />
 
   <!-- Regions -->
 ${groups.map(renderGroup).join('\n')}
@@ -409,30 +469,10 @@ ${groups.map(renderGroup).join('\n')}
     URL.revokeObjectURL(url);
   };
 
-  const exportRegionList = () => {
-    const groups = getGroupedRegions();
-    const groupedMapping = groups.map(group => {
-      const svgElementIds = group.regions.map(r => r.id);
-      return {
-        label: group.label,
-        svgGroupId: group.slug,
-        svgElementIds: svgElementIds.length === 1 ? svgElementIds[0] : svgElementIds,
-        regionCount: group.regions.length,
-      };
-    });
-
-    const blob = new Blob([JSON.stringify(groupedMapping, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'region-mapping.json';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       if (e.key === 'd' || e.key === 'D') {
         setActiveTool('draw');
       } else if (e.key === 'p' || e.key === 'P') {
@@ -747,6 +787,10 @@ ${groups.map(renderGroup).join('\n')}
                 {[...new Set(regions.map(r => r.groupId))].map((groupId) => {
                   const groupRegions = regions.filter(r => r.groupId === groupId);
                   const label = groupRegions[0]?.label || 'Unknown';
+                  const meta = annotations[groupId!] || {};
+                  const update = (change: Annotation) => setAnnotations(prev => ({
+                    ...prev, [groupId!]: { ...prev[groupId!], ...change },
+                  }));
                   const isEditing = editingGroupId === groupId;
                   const isCurrentGroup = currentGroupId === groupId && addingToGroup;
 
@@ -800,6 +844,34 @@ ${groups.map(renderGroup).join('\n')}
                         )}
                       </div>
 
+                      <div className="grid gap-2 mb-3 text-sm">
+                        <label>Part ID
+                          <input className="border rounded p-1 w-full" value={meta.id ?? ''}
+                            placeholder={slugifyLabel(label, groupId!)}
+                            onChange={e => update({ id: e.target.value })} />
+                        </label>
+                        <label>
+                          <input type="checkbox" checked={!!meta.reference}
+                            onChange={e => update({ reference: e.target.checked })} />
+                          {' '}Use an existing part by ID
+                        </label>
+                        {!meta.reference && <>
+                          <select aria-label="Body system" value={meta.system || BodySystem.SKELETAL}
+                            onChange={e => update({ system: e.target.value })}>
+                            {Object.values(BodySystem).map(value => <option key={value}>{value}</option>)}
+                          </select>
+                          <select aria-label="Body region" value={meta.region || ''}
+                            onChange={e => update({ region: e.target.value })}>
+                            <option value="">Choose body region</option>
+                            {Object.values(BodyRegion).map(value => <option key={value}>{value}</option>)}
+                          </select>
+                          <input placeholder="Common name" value={meta.common || ''}
+                            onChange={e => update({ common: e.target.value })} />
+                          <input placeholder="Aliases separated by |" value={meta.aliases || ''}
+                            onChange={e => update({ aliases: e.target.value })} />
+                        </>}
+                      </div>
+
                       {!isEditing && (
                         <div className="flex gap-2 mb-2">
                           <button
@@ -850,6 +922,8 @@ ${groups.map(renderGroup).join('\n')}
             <div className="bg-white p-6 rounded-lg shadow-lg">
               <h2 className="text-xl font-bold mb-4">Export</h2>
               <div className="space-y-2">
+                <input className="border rounded p-2 w-full" placeholder="Diagram title"
+                  value={title} onChange={e => setTitle(e.target.value)} />
                 <button
                   onClick={exportSVG}
                   className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -857,16 +931,9 @@ ${groups.map(renderGroup).join('\n')}
                 >
                   Download SVG
                 </button>
-                <button
-                  onClick={exportRegionList}
-                  className="w-full px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
-                  disabled={regions.length === 0}
-                >
-                  Download Region List (JSON)
-                </button>
               </div>
               <p className="text-xs text-gray-600 mt-2">
-                The SVG file will have clickable regions with IDs. Use the region list to map IDs to your database.
+                Save the SVG in public/anatomical-images and rebuild to include it in all modes.
               </p>
             </div>
           </div>
@@ -890,10 +957,9 @@ ${groups.map(renderGroup).join('\n')}
               </ul>
             </li>
             <li>Repeat for all body parts you want to annotate</li>
+            <li>Choose a body region for each new part or link to an existing part ID.</li>
             <li>Click "Download SVG" to get your interactive diagram</li>
-            <li>Click "Download Region List (JSON)" to get the mapping data</li>
             <li>Place the SVG in your <code className="bg-gray-100 px-1">public/anatomical-images/</code> folder</li>
-            <li>Use the region mapping in your AnatomyDatabase.ts file (supports both single and array of IDs)</li>
           </ol>
         </div>
       </div>

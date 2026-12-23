@@ -38,17 +38,8 @@ export class AnatomicalPart {
     public readonly commonName: string,
     public readonly system: BodySystem,
     public readonly region: BodyRegion,
-    public readonly svgPath: string | string[], // SVG path ID(s) for highlighting - can be single or array for bilateral parts
     public readonly aliases: string[] = [],
-    public readonly svgFile: string = '/anatomical-images/Human_skeleton_front_-_no_labels.svg', // Which SVG diagram contains this part
   ) {}
-
-  /**
-   * Get all SVG paths as an array (normalizes both single and array inputs)
-   */
-  getSvgPaths(): string[] {
-    return Array.isArray(this.svgPath) ? this.svgPath : [this.svgPath];
-  }
 
   /**
    * Check if a guess matches this anatomical part
@@ -69,7 +60,7 @@ export class AnatomicalPart {
     return {
       correctSystem: this.system === guess.system,
       correctRegion: this.region === guess.region,
-      sameName: this.matches(guess.name),
+      sameName: this.id === guess.id,
     };
   }
 }
