@@ -15,7 +15,7 @@ export default function SearchableDropdown({
   parts,
   onSelect,
   disabled = false,
-  placeholder = 'Search anatomical parts...',
+  placeholder = 'Search by name or vertebra code...',
 }: SearchableDropdownProps) {
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
@@ -75,6 +75,12 @@ export default function SearchableDropdown({
   }, []);
 
   const shouldShowDropdown = isOpen && !disabled && meetsLengthRequirement;
+
+  useEffect(() => {
+    if (shouldShowDropdown) {
+      dropdownRef.current?.querySelectorAll('button')[selectedIndex]?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [shouldShowDropdown, selectedIndex, query]);
 
   return (
     <div ref={dropdownRef} className="relative w-full">

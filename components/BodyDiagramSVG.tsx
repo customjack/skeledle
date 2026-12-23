@@ -18,6 +18,7 @@ export default function BodyDiagramSVG(props: Props) {
 
 function DiagramObject({ diagram, highlightedPart, pinned, onHover, onSelect }: Props) {
   const [doc, setDoc] = useState<Document | null>(null);
+  const [zoomed, setZoomed] = useState(false);
   const object = useRef<HTMLObjectElement>(null);
 
   // A cached object may have loaded before React hydrated the Explorer.
@@ -66,16 +67,28 @@ function DiagramObject({ diagram, highlightedPart, pinned, onHover, onSelect }: 
     return () => style.remove();
   }, [doc, highlightedPart, pinned, onSelect]);
 
+  const caption = onSelect ? highlightedPart?.name : diagram.label;
   return (
-    <object
-      ref={object}
-      data={process.env.NEXT_PUBLIC_BASE_PATH + diagram.file}
-      onLoad={event => setDoc(event.currentTarget.contentDocument)}
-      type="image/svg+xml"
-      className="w-full h-auto max-h-[75vh]"
-      aria-label={diagram.label}
-    >
-      Could not load {diagram.label}.
-    </object>
+    <div className="min-w-0">
+      <div className="max-h-[75vh] overflow-auto">
+        <object
+          ref={object}
+          data={process.env.NEXT_PUBLIC_BASE_PATH + diagram.file}
+          onLoad={event => setDoc(event.currentTarget.contentDocument)}
+          type="image/svg+xml"
+          className={zoomed ? 'block w-[200%] h-auto' : 'block w-full h-auto max-h-[75vh]'}
+          aria-label={diagram.label}
+        >
+          Could not load {diagram.label}.
+        </object>
+      </div>
+      <div className="flex items-center justify-between gap-3 mt-3 text-sm text-gray-600">
+        <span>{caption || (zoomed ? 'Scroll to inspect' : 'Choose a bone')}</span>
+        <button type="button" className="shrink-0 rounded border px-3 py-1 text-blue-700"
+          aria-pressed={zoomed} onClick={() => setZoomed(value => !value)}>
+          {zoomed ? 'Fit diagram' : 'Zoom in'}
+        </button>
+      </div>
+    </div>
   );
 }

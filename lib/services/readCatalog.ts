@@ -13,6 +13,7 @@ function member<T extends string>(values: T[], value: string | null, context: st
 // Server only. Export plain data so the browser never needs the XML parser or filesystem.
 export function readCatalog(directory = join(process.cwd(), 'public/anatomical-images')): Catalog {
   const parts = new Map<string, Catalog['parts'][number]>();
+  const sided = new Map<string, { base: string; side: string; file: string }>();
   const diagrams: Catalog['diagrams'] = [];
   const files = readdirSync(directory).filter(f => f.endsWith('.svg')).sort();
   for (const file of files) {
@@ -29,9 +30,18 @@ export function readCatalog(directory = join(process.cwd(), 'public/anatomical-i
       const id = element.getAttribute('data-part')!;
       if (!/^[\w-]+$/.test(id)) throw new Error(`${file}: invalid data-part "${id}"`);
       ids.add(id);
+      if (element.hasAttribute('data-base')) {
+        const base = element.getAttribute('data-base')!;
+        const side = member(['left', 'right'], element.getAttribute('data-side'), `${file} ${id} side`);
+        if (parts.has(id) || sided.has(id) || element.hasAttribute('data-label')) {
+          throw new Error(`${file}: duplicate definition for ${id}`);
+        }
+        sided.set(id, { base, side, file });
+        continue;
+      }
       if (!element.hasAttribute('data-label')) continue; // Reference to a definition in any view.
       const name = element.getAttribute('data-label')!.trim();
-      if (!name || parts.has(id)) throw new Error(`${file}: empty or duplicate definition for ${id}`);
+      if (!name || parts.has(id) || sided.has(id)) throw new Error(`${file}: empty or duplicate definition for ${id}`);
       const attr = (key: string) => element.getAttribute(key) ?? root.getAttribute(key);
       parts.set(id, {
         id, name,
@@ -45,6 +55,13 @@ export function readCatalog(directory = join(process.cwd(), 'public/anatomical-i
     diagrams.push({ file: '/anatomical-images/' + encodeURIComponent(file), label, partIds: [...ids] });
   }
   if (!diagrams.length) throw new Error('No diagrams found');
+  // Resolve side-specific views after every file has contributed its definitions.
+  for (const [id, { base, side, file }] of sided) {
+    const part = parts.get(base);
+    if (!part || sided.has(base)) throw new Error(`${file}: invalid base part ${base}`);
+    const prefix = side === 'left' ? 'Left' : 'Right';
+    parts.set(id, { ...part, id, name: `${prefix} ${part.name}` });
+  }
   for (const diagram of diagrams) {
     for (const id of diagram.partIds) {
       if (!parts.has(id)) throw new Error(`${diagram.file}: undefined part ${id}`);

@@ -96,7 +96,7 @@ export default function Game({ catalog, mode }: { catalog: Catalog; mode: GameMo
                     disabled={isGameOver}
                   />
                   <p className="text-sm text-gray-600 mt-2">
-                    Type to search for anatomical parts
+                    Include the side when the diagram marks left and right.
                   </p>
                 </>
               ) : (

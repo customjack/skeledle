@@ -20,59 +20,46 @@ export default function Explorer({ catalog }: { catalog: Catalog }) {
   };
 
   return (
-    <main className="min-h-screen p-8 bg-gray-50">
+    <main className="min-h-screen p-3 sm:p-8 bg-gray-50">
       <div className="max-w-7xl mx-auto">
-        <div className="mb-6 flex justify-between items-center">
+        <div className="mb-4 flex justify-between gap-3 items-start">
           <div>
-            <h1 className="text-4xl font-bold text-blue-600 mb-2">Explorer Mode</h1>
+            <h1 className="text-2xl sm:text-4xl font-bold text-blue-600 mb-2">Explorer Mode</h1>
             <p className="text-gray-600">
-              Hover over bones to see their names, click to pin them, and use the diagram picker to cycle through each asset.
+              Tap a bone to pin it or hover to preview. Left and right refer to the person shown.
             </p>
           </div>
           <Link
             href="/"
-            className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="shrink-0 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
-            Back to Game
+            Home
           </Link>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-6">
           {/* SVG Diagram - Takes up 2 columns */}
-          <div className="lg:col-span-2">
-            <div className="bg-white p-6 rounded-lg shadow-lg">
-              <h2 className="text-2xl font-bold mb-2">
-                Interactive Anatomy Viewer
-              </h2>
-              <p className="text-sm text-gray-600 mb-4">
-                Current Diagram:{' '}
-                <span className="font-semibold text-gray-900">{diagram.label}</span>
-              </p>
-              {database.diagrams.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-4">
+          <div className="min-w-0 lg:col-span-2">
+            <div className="bg-white p-3 sm:p-6 rounded-lg shadow-lg">
+              <label className="block text-sm text-gray-600 mb-4">
+                Diagram
+                <select
+                  className="block mt-1 w-full rounded-lg border border-gray-300 p-3 text-base text-gray-900"
+                  value={diagram.file}
+                  onChange={event => {
+                    setDiagram(database.diagrams[event.target.selectedIndex]);
+                    setHoveredPart(null);
+                    setClickedPart(null);
+                  }}
+                >
                   {database.diagrams.map(option => (
-                    <button
-                      key={option.file}
-                      onClick={() => {
-                        setDiagram(option);
-                        setHoveredPart(null);
-                        setClickedPart(null);
-                      }}
-                      className={`px-3 py-1 rounded-full border text-sm transition-colors ${
-                        diagram === option
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'
-                      }`}
-                    >
-                      {option.label}
-                      <span className="ml-2 text-xs opacity-80">
-                        ({option.parts.length})
-                      </span>
-                    </button>
+                    <option key={option.file} value={option.file}>
+                      {option.label} ({option.parts.length})
+                    </option>
                   ))}
-                </div>
-              )}
-              <div className="bg-gray-50 rounded-lg p-4">
+                </select>
+              </label>
+              <div className="bg-gray-50 rounded-lg p-2 sm:p-4">
                 <BodyDiagramSVG
                   diagram={diagram}
                   highlightedPart={displayPart}
@@ -99,7 +86,7 @@ export default function Explorer({ catalog }: { catalog: Catalog }) {
           {/* Info Panel - Takes up 1 column */}
           <div className="space-y-6">
             {/* Current Part Info */}
-            <div className="bg-white p-6 rounded-lg shadow-lg">
+            <div className="bg-white p-3 sm:p-6 rounded-lg shadow-lg">
               <h2 className="text-xl font-bold mb-4">
                 {displayPart ? 'Part Information' : 'Hover over a bone'}
               </h2>
@@ -156,7 +143,7 @@ export default function Explorer({ catalog }: { catalog: Catalog }) {
             </div>
 
             {/* All Parts List */}
-            <div className="bg-white p-6 rounded-lg shadow-lg max-h-96 overflow-y-auto">
+            <div className="bg-white p-3 sm:p-6 rounded-lg shadow-lg max-h-96 overflow-y-auto">
               <h2 className="text-xl font-bold mb-2">
                 Parts in Diagram ({diagramParts.length})
               </h2>

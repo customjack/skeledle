@@ -47,6 +47,7 @@ export default function Home() {
           <ul className="space-y-2 text-gray-700">
             <li>A body part will be highlighted on the diagram</li>
             <li>Search and guess the medical name of the highlighted part</li>
+            <li>On diagrams marked left and right, use the side shown for paired bones</li>
             <li>Get feedback on whether you guessed the correct system and region</li>
             <li>You have {GameState.MAX_GUESSES} guesses to get it right</li>
             <li>Daily mode gives you one puzzle per day</li>
@@ -54,6 +55,12 @@ export default function Home() {
             <li>Explorer mode lets you study by hovering over bones to see their names</li>
           </ul>
         </div>
+        <p className="mt-5 text-xs text-gray-600">
+          Detailed skeletal views adapted from{' '}
+          <a className="underline" href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</a>,
+          © The Database Center for Life Science, under{' '}
+          <a className="underline" href="https://creativecommons.org/licenses/by-sa/2.1/jp/">CC BY-SA 2.1 Japan</a>.
+        </p>
       </div>
     </main>
   );
