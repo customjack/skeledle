@@ -1,39 +1,60 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Dependencies and package manager state
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches/
+!.yarn/plugins/
+!.yarn/releases/
+!.yarn/versions/
+.npm/
+.pnpm-store/
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.js
-.yarn/install-state.gz
-
-# testing
-/coverage
-
-# next.js
+# Next.js, static exports, and build caches
 /.next/
 /out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# local env files
-.env*.local
-
-# vercel
-.vercel
-
-# typescript
+/build/
+/dist/
+.vercel/
+.turbo/
+.cache/
+.eslintcache
 *.tsbuildinfo
 next-env.d.ts
 
-# resources/documentation
+# Tests
+/coverage/
+.nyc_output/
+/playwright-report/
+/test-results/
+/blob-report/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs and temporary files
+*.log
+*.log.*
+/tmp/
+*.swp
+*.swo
+*~
+
+# OS and editor state
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+
+# Local resources and documentation
 .resources/

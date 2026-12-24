@@ -25,6 +25,12 @@ The [SVG annotation tool](http://localhost:3000/svg-creator) is available during
 
 Run `npm test`, `npm run lint` and `npm run build` to check changes. The static export in `out/` uses the GitHub Pages base path in [next.config.js](next.config.js).
 
+## GitHub Pages
+
+[Play Skeledle](https://customjack.github.io/skeledle/). In repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions** once.
+
+The [Pages workflow](.github/workflows/pages.yml) installs dependencies from the lockfile on Node 24, runs lint and tests, and builds the static site. Pushes to `main` publish `out/` automatically. Other branches and pull requests run checks only. To redeploy the current release, run the workflow manually on `main`. Keep generated files out of Git.
+
 ## Adding a diagram
 
 1. Use the editor to draw polygon groups over a background image, or annotate existing vector shapes directly. The editor supports round trips for its own polygon overlays. Edit native vector paths in the SVG source.
