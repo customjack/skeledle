@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import SiteLink from '@/components/SiteLink';
 import { GameEngine } from '@/lib/services/GameEngine';
 import { GameMode, GameState, GameStatus } from '@/lib/models/GameState';
 import { AnatomicalPart } from '@/lib/models/AnatomicalPart';
@@ -70,12 +70,12 @@ export default function Game({ catalog, mode }: { catalog: Catalog; mode: GameMo
                         Skip
                       </button>
                     )}
-                    <Link
+                    <SiteLink
                       href="/"
                       className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors"
                     >
                       Back to Menu
-                    </Link>
+                    </SiteLink>
                   </div>
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">

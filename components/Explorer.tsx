@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { AnatomyDatabase, type Catalog } from '@/lib/services/AnatomyDatabase';
 import type { AnatomicalPart } from '@/lib/models/AnatomicalPart';
 import BodyDiagramSVG from './BodyDiagramSVG';
-import Link from 'next/link';
+import SiteLink from '@/components/SiteLink';
 
 export default function Explorer({ catalog }: { catalog: Catalog }) {
   const [database] = useState(() => new AnatomyDatabase(catalog));
@@ -29,12 +29,12 @@ export default function Explorer({ catalog }: { catalog: Catalog }) {
               Tap a bone to pin it or hover to preview. Left and right refer to the person shown.
             </p>
           </div>
-          <Link
+          <SiteLink
             href="/"
             className="shrink-0 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
             Home
-          </Link>
+          </SiteLink>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-6">

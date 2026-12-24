@@ -1,5 +1,5 @@
 import { GameState } from '@/lib/models/GameState';
-import Link from 'next/link';
+import SiteLink from '@/components/SiteLink';
 
 export default function Home() {
   return (
@@ -11,34 +11,34 @@ export default function Home() {
         </p>
 
         <div className="flex gap-4 justify-center flex-wrap">
-          <Link
+          <SiteLink
             href="/daily"
             className="px-8 py-4 bg-blue-600 text-white text-xl font-semibold rounded-lg hover:bg-blue-700 transition-colors"
           >
             Daily Challenge
-          </Link>
-          <Link
+          </SiteLink>
+          <SiteLink
             href="/endless"
             className="px-8 py-4 bg-green-600 text-white text-xl font-semibold rounded-lg hover:bg-green-700 transition-colors"
           >
             Endless Mode
-          </Link>
-          <Link
+          </SiteLink>
+          <SiteLink
             href="/explore"
             className="px-8 py-4 bg-purple-600 text-white text-xl font-semibold rounded-lg hover:bg-purple-700 transition-colors"
           >
             Explorer Mode
-          </Link>
+          </SiteLink>
         </div>
 
         {process.env.NODE_ENV === "development" && (
           <div className="mt-6 flex justify-center">
-            <Link
+            <SiteLink
               href="/svg-creator"
               className="px-6 py-3 bg-orange-600 text-white text-lg font-semibold rounded-lg hover:bg-orange-700 transition-colors"
             >
               SVG Annotation Tool
-            </Link>
+            </SiteLink>
           </div>
         )}
 
